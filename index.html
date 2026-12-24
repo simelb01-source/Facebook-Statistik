@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facebook-Statistik | Charlytaxi</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #edf3fa;
+  margin: 0;
+  color: #183451;
+}
+
+header {
+  background: #174773;
+  color: white;
+  text-align: center;
+  padding: 25px;
+}
+
+main {
+  max-width: 900px;
+  margin: auto;
+  padding: 20px;
+}
+
+section {
+  background: white;
+  padding: 20px;
+  margin-bottom: 20px;
+  border-radius: 12px;
+}
+
+h2 {
+  color: #174773;
+}
+
+input {
+  padding: 10px;
+  margin: 6px;
+  border: 1px solid #aaa;
+  border-radius: 6px;
+  max-width: 100%;
+}
+
+button {
+  padding: 12px 20px;
+  background: #1769aa;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  margin: 5px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  padding: 10px;
+  border-bottom: 1px solid #ddd;
+  text-align: left;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.stat {
+  font-size: 28px;
+  font-weight: bold;
+  color: #1769aa;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>🚕 Charlytaxi</h1>
+<h2 style="color:white">Facebook-Statistik</h2>
+<p>Mein tägliches Statistik-Tagebuch</p>
+</header>
+
+<main>
+
+<section>
+<h2>📊 Aktueller Stand</h2>
+
+<p>30-Tage-Aufrufe:</p>
+<div class="stat" id="aktuell">0</div>
+
+<p>Veränderung zum vorherigen Eintrag:</p>
+<div class="stat" id="differenz">0</div>
+
+<p>Bezahlte Abonnements:</p>
+<div class="stat" id="abosAktuell">0</div>
+</section>
+
+<section>
+<h2>✍️ Tageswerte eintragen</h2>
+
+<label>Datum:
+<input type="date" id="datum">
+</label>
+<br>
+
+<label>Aufrufe der letzten 30 Tage:
+<input type="number" id="aufrufe" min="0">
+</label>
+<br>
+
+<label>Follower:
+<input type="number" id="follower" min="0">
+</label>
+<br>
+
+<label>Bezahlte Abonnements:
+<input type="number" id="abos" min="0">
+</label>
+<br>
+
+<button onclick="speichern()">Eintrag speichern</button>
+</section>
+
+<section>
+<h2>📅 Tagesübersicht</h2>
+
+<div class="scroll">
+<table>
+<thead>
+<tr>
+<th>Datum</th>
+<th>Aufrufe</th>
+<th>Follower</th>
+<th>Abos</th>
+</tr>
+</thead>
+<tbody id="tabelle"></tbody>
+</table>
+</div>
+</section>
+
+<section>
+<h2>💾 Datensicherung</h2>
+<button onclick="exportieren()">Daten sichern</button>
+<p>Die Daten werden in diesem Browser gespeichert.</p>
+</section>
+
+</main>
+
+<script>
+const schluessel = "charlytaxi_statistik_v1";
+
+let daten;
+
+try {
+  const gespeichert = localStorage.getItem(schluessel);
+
+  daten = gespeichert === null
+    ? [{
+        datum: "2026-12-23",
+        aufrufe: 94900,
+        follower: null,
+        abos: 1
+      }]
+    : JSON.parse(gespeichert);
+
+  if (!Array.isArray(daten)) daten = [];
+} catch (fehler) {
+  daten = [];
+}
+
+function speichern() {
+  const datum = document.getElementById("datum").value;
+  const aufrufe = document.getElementById("aufrufe").value;
+  const follower = document.getElementById("follower").value;
+  const abos = document.getElementById("abos").value;
+
+  if (!datum || aufrufe === "") {
+    alert("Bitte Datum und Aufrufe eingeben.");
+    return;
+  }
+
+  const eintrag = {
+    datum: datum,
+    aufrufe: Number(aufrufe),
+    follower: follower === "" ? null : Number(follower),
+    abos: abos === "" ? null : Number(abos)
+  };
+
+  daten = daten.filter(e => e.datum !== datum);
+  daten.push(eintrag);
+  daten.sort((a, b) => a.datum.localeCompare(b.datum));
+
+  try {
+    localStorage.setItem(schluessel, JSON.stringify(daten));
+    anzeigen();
+    alert("Eintrag gespeichert!");
+  } catch (fehler) {
+    alert("Speichern fehlgeschlagen.");
+  }
+}
+
+function anzeigen() {
+  const tabelle = document.getElementById("tabelle");
+  tabelle.innerHTML = "";
+
+  daten.sort((a, b) => a.datum.localeCompare(b.datum));
+
+  daten.forEach(e => {
+    const zeile = document.createElement("tr");
+
+    [e.datum, e.aufrufe, e.follower, e.abos].forEach(wert => {
+      const zelle = document.createElement("td");
+      zelle.textContent = wert === null ? "-" : wert;
+      zeile.appendChild(zelle);
+    });
+
+    tabelle.appendChild(zeile);
+  });
+
+  const letzter = daten[daten.length - 1];
+  const vorheriger = daten[daten.length - 2];
+
+  document.getElementById("aktuell").textContent =
+    letzter ? letzter.aufrufe.toLocaleString("de-CH") : "0";
+
+  document.getElementById("differenz").textContent =
+    letzter && vorheriger
+      ? (letzter.aufrufe - vorheriger.aufrufe).toLocaleString("de-CH")
+      : "Noch kein Vergleich";
+
+  const letzterAboWert = [...daten].reverse()
+    .find(e => e.abos !== null);
+
+  document.getElementById("abosAktuell").textContent =
+    letzterAboWert ? letzterAboWert.abos : "-";
+}
+
+function exportieren() {
+  const inhalt = JSON.stringify(daten, null, 2);
+  const datei = new Blob([inhalt], {type: "application/json"});
+  const url = URL.createObjectURL(datei);
