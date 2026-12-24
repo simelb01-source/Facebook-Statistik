@@ -246,3 +246,24 @@ function exportieren() {
   const inhalt = JSON.stringify(daten, null, 2);
   const datei = new Blob([inhalt], {type: "application/json"});
   const url = URL.createObjectURL(datei);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "charlytaxi-statistik.json";
+  link.click();
+
+  URL.revokeObjectURL(url);
+}
+
+const heute = new Date();
+const jahr = heute.getFullYear();
+const monat = String(heute.getMonth() + 1).padStart(2, "0");
+const tag = String(heute.getDate()).padStart(2, "0");
+
+document.getElementById("datum").value =
+  jahr + "-" + monat + "-" + tag;
+
+anzeigen();
+</script>
+
+</body>
+</html>
